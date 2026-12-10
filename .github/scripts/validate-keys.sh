@@ -4,7 +4,8 @@
 # Usage: validate-keys.sh <base-ref> <head-ref>
 #
 # Fails (exit 1) if any added/modified ssh/*.pub file contains something
-# that is not a valid, acceptable SSH public key.
+# that is not a valid, acceptable SSH public key, or a key whose fingerprint
+# is listed in revoked-fingerprints.txt.
 #
 # Writes "eligible=true|false" to $GITHUB_OUTPUT (when set): true only if
 # every changed file in the range is an ssh/*.pub key file, i.e. the PR is
@@ -19,6 +20,9 @@ eligible=true
 # A git failure inside <(...) would be silently ignored; make sure the
 # refs are usable before trusting the diffs below.
 git merge-base "$base" "$head" > /dev/null
+
+# Read the revoked list from the base, so a PR cannot un-revoke its own key.
+revoked=$(git show "$base:revoked-fingerprints.txt" 2> /dev/null || true)
 
 # Triple-dot: diff against the merge base, i.e. only changes the PR introduces
 mapfile -t changed < <(git diff --name-only --diff-filter=ACMR "$base...$head" -- )
@@ -37,7 +41,7 @@ for f in "${all_changed[@]}"; do
 done
 
 validate_file() {
-  local f=$1 lineno=0 keys=0 line info bits type
+  local f=$1 lineno=0 keys=0 line info bits type fingerprint
 
   if grep -q 'PRIVATE KEY' "$f"; then
     echo "::error file=$f::$f contains private key material -- do not commit private keys!"
@@ -57,6 +61,11 @@ validate_file() {
 
     bits=$(awk '{print $1}' <<< "$info")
     type=$(awk '{print $NF}' <<< "$info")
+    fingerprint=$(awk '{print $2}' <<< "$info")
+    if grep -qxF "$fingerprint" <<< "$revoked"; then
+      echo "::error file=$f,line=$lineno::this key was revoked and cannot be added again; generate a new key pair"
+      return 1
+    fi
     case $type in
       '(DSA)')
         echo "::error file=$f,line=$lineno::DSA keys are obsolete and not accepted"
