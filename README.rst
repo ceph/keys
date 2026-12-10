@@ -11,6 +11,10 @@ automatically provided, that contains keys for all the known users.
 A file whose keys were revoked holds only a ``# revoked`` comment. Its
 owner gets access back by adding a new public key to that file.
 
+``revoked-fingerprints.txt`` lists the fingerprints of keys that must not
+come back. CI rejects a pull request that adds one of them; generate a new
+key pair instead.
+
 Pull requests are validated by CI (``.github/workflows/pr-validate.yml``) and
 merged only after a review from ``@ceph/sepia-admin``; nothing merges
 automatically.
