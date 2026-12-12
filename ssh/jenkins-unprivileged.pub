@@ -1,0 +1,2 @@
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK1Hg5sk/+DbxFvqDBFCfXWktuGSREWva/QP+kfC6fzS jenkins-unprivileged@soko04.front.sepia.ceph.com
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIIFUNCGQ6MBCz0ff42ddk5HltFWknzI/y7c/IimLxb8 jenkins-unprivileged@lab-automation
